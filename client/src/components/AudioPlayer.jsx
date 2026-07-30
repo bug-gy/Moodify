@@ -69,9 +69,17 @@ export function PlayerProvider({ children }) {
     return track.streamUrl || '';
   }, []);
 
+  const handleCanPlay = useCallback(() => {
+    if (playOnReadyRef.current && audioRef.current) {
+      audioRef.current.play().catch(() => setAudioError(true));
+      playOnReadyRef.current = false;
+    }
+  }, []);
+
   const retryAudio = useCallback(() => {
     setAudioError(false);
     setAudioRetryKey((k) => k + 1);
+    playOnReadyRef.current = true;
   }, []);
 
   const hasPrev = history.length > 0;
@@ -85,11 +93,8 @@ export function PlayerProvider({ children }) {
     setPaused(false);
     setProgress(0);
     setCurrentTime(0);
-<<<<<<< HEAD
     playOnReadyRef.current = true;
-=======
     setAudioError(false);
->>>>>>> fefa71c30de0bd7885492de911baeee12882ed74
   }, [currentTrack]);
 
   const playNext = useCallback(() => {
@@ -100,11 +105,8 @@ export function PlayerProvider({ children }) {
     setQueue(rest);
     setProgress(0);
     setCurrentTime(0);
-<<<<<<< HEAD
     playOnReadyRef.current = true;
-=======
     setAudioError(false);
->>>>>>> fefa71c30de0bd7885492de911baeee12882ed74
   }, [queue, currentTrack]);
 
   const playPrev = useCallback(() => {
@@ -115,11 +117,8 @@ export function PlayerProvider({ children }) {
     setCurrentTrack(prevTrack);
     setProgress(0);
     setCurrentTime(0);
-<<<<<<< HEAD
     playOnReadyRef.current = true;
-=======
     setAudioError(false);
->>>>>>> fefa71c30de0bd7885492de911baeee12882ed74
   }, [history, currentTrack]);
 
   const stop = useCallback(() => {
@@ -165,44 +164,10 @@ export function PlayerProvider({ children }) {
   // Effect: handle src changes on the audio element directly
   useEffect(() => {
     if (!audioRef.current) return;
-<<<<<<< HEAD
-    if (currentTrack?.streamUrl) {
-      if (paused) {
-        audioRef.current.pause();
-      }
-    }
-  }, [currentTrack]);
-
-  const handleCanPlay = useCallback(() => {
-    if (playOnReadyRef.current && audioRef.current) {
-      audioRef.current.play().catch(() => setAudioError(true));
-      playOnReadyRef.current = false;
-    }
-  }, []);
-
-  const handleAudioPlay = useCallback(() => {
-    setIsPlaying(true);
-    setPaused(false);
-  }, []);
-
-  const handleAudioPause = useCallback(() => {
-    if (!playOnReadyRef.current) {
-      setIsPlaying(false);
-      setPaused(true);
-    }
-  }, []);
-=======
-    if (currentTrack?.externalApiId) {
-      if (!paused) {
-        audioRef.current.play().catch(() => {
-          setAudioError(true);
-        });
-      } else {
-        audioRef.current.pause();
-      }
+    if (currentTrack?.externalApiId && paused) {
+      audioRef.current.pause();
     }
   }, [currentTrack, paused, audioRetryKey]);
->>>>>>> fefa71c30de0bd7885492de911baeee12882ed74
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
@@ -259,23 +224,13 @@ export function PlayerProvider({ children }) {
         <audio
           key={audioRetryKey}
           ref={audioRef}
-<<<<<<< HEAD
-          src={currentTrack.streamUrl}
-          preload="auto"
-          onTimeUpdate={handleTimeUpdate}
-          onEnded={playNext}
-          onError={handleAudioError}
-          onCanPlay={handleCanPlay}
-          onPlay={handleAudioPlay}
-          onPause={handleAudioPause}
-=======
           src={getAudioUrl(currentTrack)}
           onTimeUpdate={handleTimeUpdate}
           onEnded={playNext}
           onError={handleAudioError}
+          onCanPlay={handleCanPlay}
           autoPlay
           crossOrigin="anonymous"
->>>>>>> fefa71c30de0bd7885492de911baeee12882ed74
         />
       )}
       {children}

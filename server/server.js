@@ -13,12 +13,9 @@ const authRoutes = require('./routes/auth');
 const moodRoutes = require('./routes/mood');
 const playlistRoutes = require('./routes/playlist');
 const trackRoutes = require('./routes/track');
-<<<<<<< HEAD
 const proxyRoutes = require('./routes/proxy');
-=======
 const { execFile } = require('child_process');
 const { Readable } = require('stream');
->>>>>>> fefa71c30de0bd7885492de911baeee12882ed74
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -46,7 +43,7 @@ app.get('/api/proxy/audio/:videoId', async (req, res) => {
   try {
     const pyScript = path.join(__dirname, 'services', 'music_api.py');
     const result = await new Promise((resolve, reject) => {
-      execFile('python3', [pyScript, 'stream', videoId], { timeout: 15000 }, (err, stdout) => {
+      execFile(process.platform === 'win32' ? 'python' : 'python3', [pyScript, 'stream', videoId], { timeout: 15000 }, (err, stdout, stderr) => {
         if (err) return reject(new Error(stderr?.trim() || err.message));
         try { resolve(JSON.parse(stdout.trim())); }
         catch (e) { reject(new Error('Failed to parse stream response')); }
