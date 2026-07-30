@@ -48,6 +48,7 @@ export function PlayerProvider({ children }) {
   const [duration, setDuration] = useState(0);
   const [showQueue, setShowQueue] = useState(false);
   const [audioError, setAudioError] = useState(false);
+  const playOnReadyRef = useRef(false);
 
   // persist to localStorage on state changes
   useEffect(() => {
@@ -69,6 +70,7 @@ export function PlayerProvider({ children }) {
     setPaused(false);
     setProgress(0);
     setCurrentTime(0);
+    playOnReadyRef.current = true;
   }, [currentTrack]);
 
   const playNext = useCallback(() => {
@@ -79,6 +81,7 @@ export function PlayerProvider({ children }) {
     setQueue(rest);
     setProgress(0);
     setCurrentTime(0);
+    playOnReadyRef.current = true;
   }, [queue, currentTrack]);
 
   const playPrev = useCallback(() => {
@@ -89,6 +92,7 @@ export function PlayerProvider({ children }) {
     setCurrentTrack(prevTrack);
     setProgress(0);
     setCurrentTime(0);
+    playOnReadyRef.current = true;
   }, [history, currentTrack]);
 
   const stop = useCallback(() => {
@@ -99,10 +103,23 @@ export function PlayerProvider({ children }) {
     setPaused(true);
     setProgress(0);
     setCurrentTime(0);
+    playOnReadyRef.current = false;
   }, []);
 
   const togglePause = useCallback(() => {
-    setPaused((p) => !p);
+    setPaused((p) => {
+      const next = !p;
+      if (audioRef.current) {
+        if (next) {
+          audioRef.current.pause();
+          playOnReadyRef.current = false;
+        } else {
+          playOnReadyRef.current = true;
+          audioRef.current.play().catch(() => {});
+        }
+      }
+      return next;
+    });
   }, []);
 
   const setVolume = useCallback((v) => {
@@ -118,16 +135,34 @@ export function PlayerProvider({ children }) {
     setQueue([]);
   }, []);
 
+  // Effect: handle src changes on the audio element directly
   useEffect(() => {
     if (!audioRef.current) return;
     if (currentTrack?.streamUrl) {
-      if (!paused) {
-        audioRef.current.play().catch(() => {});
-      } else {
+      if (paused) {
         audioRef.current.pause();
       }
     }
-  }, [currentTrack, paused]);
+  }, [currentTrack]);
+
+  const handleCanPlay = useCallback(() => {
+    if (playOnReadyRef.current && audioRef.current) {
+      audioRef.current.play().catch(() => setAudioError(true));
+      playOnReadyRef.current = false;
+    }
+  }, []);
+
+  const handleAudioPlay = useCallback(() => {
+    setIsPlaying(true);
+    setPaused(false);
+  }, []);
+
+  const handleAudioPause = useCallback(() => {
+    if (!playOnReadyRef.current) {
+      setIsPlaying(false);
+      setPaused(true);
+    }
+  }, []);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
@@ -167,6 +202,7 @@ export function PlayerProvider({ children }) {
 
   const handleAudioError = () => {
     setAudioError(true);
+    playOnReadyRef.current = false;
   };
 
   const ctx = {
@@ -183,10 +219,13 @@ export function PlayerProvider({ children }) {
         <audio
           ref={audioRef}
           src={currentTrack.streamUrl}
+          preload="auto"
           onTimeUpdate={handleTimeUpdate}
           onEnded={playNext}
           onError={handleAudioError}
-          autoPlay
+          onCanPlay={handleCanPlay}
+          onPlay={handleAudioPlay}
+          onPause={handleAudioPause}
         />
       )}
       {children}

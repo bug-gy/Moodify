@@ -1,5 +1,5 @@
 const { parseMood } = require('../services/aiService');
-const { searchTracks, getStreamUrl } = require('../services/musicApi');
+const { searchTracks } = require('../services/musicApi');
 const MoodLog = require('../models/MoodLog');
 
 const guiMoodMap = {
@@ -25,16 +25,10 @@ const recommendByGui = async (req, res) => {
 
     const tracks = await searchTracks(searchQuery);
 
-    const tracksWithStreams = await Promise.all(
-      tracks.slice(0, 15).map(async (t) => {
-        try {
-          const url = await getStreamUrl(t.externalApiId);
-          return { ...t, streamUrl: url };
-        } catch {
-          return t;
-        }
-      })
-    );
+    const tracksWithProxy = tracks.slice(0, 15).map((t) => ({
+      ...t,
+      streamUrl: t.externalApiId ? `/api/proxy/stream/${t.externalApiId}` : null,
+    }));
 
     if (req.user) {
       await MoodLog.create({
@@ -47,8 +41,8 @@ const recommendByGui = async (req, res) => {
 
     res.json({
       mood: normalizedMood,
-      count: tracksWithStreams.length,
-      tracks: tracksWithStreams,
+      count: tracksWithProxy.length,
+      tracks: tracksWithProxy,
     });
   } catch (error) {
     console.error('Error in recommendByGui:', error.message);
@@ -77,16 +71,10 @@ const recommendByText = async (req, res) => {
 
     const tracks = await searchTracks(query);
 
-    const tracksWithStreams = await Promise.all(
-      tracks.slice(0, 20).map(async (t) => {
-        try {
-          const url = await getStreamUrl(t.externalApiId);
-          return { ...t, streamUrl: url };
-        } catch {
-          return t;
-        }
-      })
-    );
+    const tracksWithProxy = tracks.slice(0, 20).map((t) => ({
+      ...t,
+      streamUrl: t.externalApiId ? `/api/proxy/stream/${t.externalApiId}` : null,
+    }));
 
     if (req.user) {
       await MoodLog.create({
@@ -99,8 +87,8 @@ const recommendByText = async (req, res) => {
 
     res.json({
       parsed,
-      count: tracksWithStreams.length,
-      tracks: tracksWithStreams,
+      count: tracksWithProxy.length,
+      tracks: tracksWithProxy,
     });
   } catch (error) {
     console.error('Error in recommendByText:', error.message);

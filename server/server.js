@@ -13,6 +13,7 @@ const authRoutes = require('./routes/auth');
 const moodRoutes = require('./routes/mood');
 const playlistRoutes = require('./routes/playlist');
 const trackRoutes = require('./routes/track');
+const proxyRoutes = require('./routes/proxy');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -30,6 +31,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/mood', moodRoutes);
 app.use('/api/playlist', playlistRoutes);
 app.use('/api/track', trackRoutes);
+app.use('/api/proxy', proxyRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });

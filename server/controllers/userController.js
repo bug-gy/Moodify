@@ -1,6 +1,5 @@
 const Track = require('../models/Track');
 const Playlist = require('../models/Playlist');
-const { getStreamUrl } = require('../services/musicApi');
 
 const saveTrackToPlaylist = async (req, res) => {
   try {
@@ -84,17 +83,7 @@ const getStreamForTrack = async (req, res) => {
       return res.status(404).json({ error: 'Track not found' });
     }
 
-    if (track.streamUrl) {
-      return res.json({ streamUrl: track.streamUrl });
-    }
-
-    const url = await getStreamUrl(track.externalApiId);
-    if (url) {
-      track.streamUrl = url;
-      await track.save();
-    }
-
-    res.json({ streamUrl: url });
+    res.json({ streamUrl: `/api/proxy/stream/${track.externalApiId}` });
   } catch (error) {
     console.error('Error in getStreamForTrack:', error.message);
     res.status(500).json({ error: 'Failed to get stream URL' });
