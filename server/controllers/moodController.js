@@ -75,8 +75,9 @@ const recommendByText = async (req, res) => {
       return res.status(502).json({ error: 'AI service unavailable, please try again later' });
     }
 
-    const { tags, searchQuery } = parsed;
-    const query = searchQuery || tags.slice(0, 2).join(' ');
+    const tagList = Array.isArray(parsed.tags) ? parsed.tags.filter((t) => typeof t === 'string') : [];
+    const searchQuery = typeof parsed.searchQuery === 'string' ? parsed.searchQuery.trim() : '';
+    const query = searchQuery || (tagList.length > 0 ? tagList.slice(0, 2).join(' ') : prompt);
 
     const tracks = await searchTracks(query, 30);
 
@@ -95,7 +96,7 @@ const recommendByText = async (req, res) => {
         userId: req.user.id,
         inputType: 'text_description',
         rawInput: prompt,
-        parsedTags: tags,
+        parsedTags: tagList,
       });
     }
 
