@@ -17,6 +17,18 @@ const guiMoodMap = {
   angry: 'angry intense rock',
 };
 
+const aiCache = new Map();
+const AI_CACHE_TTL = 10 * 60 * 1000;
+
+const getParsedMood = async (prompt) => {
+  const cached = aiCache.get(prompt);
+  if (cached) return cached;
+  const parsed = await parseMood(prompt);
+  aiCache.set(prompt, parsed);
+  setTimeout(() => aiCache.delete(prompt), AI_CACHE_TTL);
+  return parsed;
+};
+
 const recommendByGui = async (req, res) => {
   try {
     const { mood } = req.params;
@@ -67,16 +79,15 @@ const recommendByText = async (req, res) => {
       return res.status(400).json({ error: 'Prompt is required and must be a string' });
     }
 
-    let parsed;
+    let parsed = null;
     try {
-      parsed = await parseMood(prompt);
+      parsed = await getParsedMood(prompt);
     } catch (aiError) {
-      console.error('AI parsing failed:', aiError.message);
-      return res.status(502).json({ error: 'AI service unavailable, please try again later' });
+      console.error('AI parsing failed, falling back to raw prompt query:', aiError.message);
     }
 
-    const tagList = Array.isArray(parsed.tags) ? parsed.tags.filter((t) => typeof t === 'string') : [];
-    const searchQuery = typeof parsed.searchQuery === 'string' ? parsed.searchQuery.trim() : '';
+    const tagList = Array.isArray(parsed?.tags) ? parsed.tags.filter((t) => typeof t === 'string') : [];
+    const searchQuery = typeof parsed?.searchQuery === 'string' ? parsed.searchQuery.trim() : '';
     const query = searchQuery || (tagList.length > 0 ? tagList.slice(0, 2).join(' ') : prompt);
 
     const tracks = await searchTracks(query, 30);
@@ -101,7 +112,7 @@ const recommendByText = async (req, res) => {
     }
 
     res.json({
-      parsed,
+      parsed: parsed || { tags: tagList, searchQuery: query },
       page,
       hasMore,
       count: tracksWithStreams.length,

@@ -40,7 +40,7 @@ Rules:
 `;
 
 const parseMood = async (text) => {
-  const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash-lite' });
+  const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
 
   const result = await model.generateContent([
     { text: SYSTEM_PROMPT },
