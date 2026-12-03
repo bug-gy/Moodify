@@ -13,6 +13,7 @@ const authRoutes = require('./routes/auth');
 const moodRoutes = require('./routes/mood');
 const playlistRoutes = require('./routes/playlist');
 const trackRoutes = require('./routes/track');
+const proxyRoutes = require('./routes/proxy');
 const { execFile } = require('child_process');
 const { Readable } = require('stream');
 
@@ -32,6 +33,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/mood', moodRoutes);
 app.use('/api/playlist', playlistRoutes);
 app.use('/api/track', trackRoutes);
+app.use('/api/proxy', proxyRoutes);
 
 app.get('/api/proxy/audio/:videoId', async (req, res) => {
   const { videoId } = req.params;
@@ -41,7 +43,7 @@ app.get('/api/proxy/audio/:videoId', async (req, res) => {
   try {
     const pyScript = path.join(__dirname, 'services', 'music_api.py');
     const result = await new Promise((resolve, reject) => {
-      execFile('python3', [pyScript, 'stream', videoId], { timeout: 15000 }, (err, stdout) => {
+      execFile(process.platform === 'win32' ? 'python' : 'python3', [pyScript, 'stream', videoId], { timeout: 15000 }, (err, stdout, stderr) => {
         if (err) return reject(new Error(stderr?.trim() || err.message));
         try { resolve(JSON.parse(stdout.trim())); }
         catch (e) { reject(new Error('Failed to parse stream response')); }

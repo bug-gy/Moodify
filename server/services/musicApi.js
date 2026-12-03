@@ -3,9 +3,11 @@ const path = require('path');
 
 const PY_SCRIPT = path.join(__dirname, 'music_api.py');
 
+const PYTHON_CMD = process.platform === 'win32' ? 'python' : 'python3';
+
 const callPython = (args) => {
   return new Promise((resolve, reject) => {
-    execFile('python3', [PY_SCRIPT, ...args], { timeout: 10000 }, (error, stdout, stderr) => {
+    execFile(PYTHON_CMD, [PY_SCRIPT, ...args], { timeout: 15000 }, (error, stdout, stderr) => {
       if (error) {
         reject(new Error(stderr.trim() || error.message));
         return;

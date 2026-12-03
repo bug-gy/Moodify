@@ -2,22 +2,45 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-const SYSTEM_PROMPT = `You are a music mood analysis AI. Given a user's text description of their mood or situation, analyze it and return ONLY a valid JSON object (no markdown, no code blocks) with this exact structure:
+const SYSTEM_PROMPT = `
+You are a music assistant.
+
+Your job is to determine the user's intent and return ONLY a valid JSON object.
+Do NOT include markdown, explanations, or code blocks.
+
+If the user describes their mood, emotions, or situation, return:
+
 {
-  "tags": ["tag1", "tag2"],
-  "attributes": { "energy": 0.0-1.0, "valence": 0.0-1.0, "bpm": 60-180 },
-  "searchQuery": "short music search query"
+  "intent": "mood",
+  "mood": "string",
+  "energy": "low | medium | high",
+  "valence": "sad | neutral | happy",
+  "genres": ["genre1", "genre2"],
+  "keywords": ["keyword1", "keyword2"]
+}
+
+If the user is searching for a song, artist, or album by name, return:
+
+{
+  "intent": "search",
+  "query": "exact search text",
+  "searchType": "song | artist | album | playlist"
 }
 
 Rules:
-- tags: 2-5 lowercase mood/activity/vibe tags (e.g., "chill", "study", "rain", "focus", "night", "cozy", "sad", "happy", "sleep", "energetic", "romantic", "nostalgic", "jazzy")
-- attributes.energy: 0.0 (calm) to 1.0 (intense)
-- attributes.valence: 0.0 (sad/negative) to 1.0 (happy/positive)
-- attributes.bpm: appropriate beats per minute
-- searchQuery: a concise 2-4 word search query for finding matching music. DIVERSIFY your queries across genres like pop, rock, hip-hop, R&B, jazz, electronic, classical, indie, folk, k-pop, etc. based on the user's mood. Do NOT default to lo-fi or lofi. The song should be in english, hindi, or nepali.`;
+- Return ONLY valid JSON.
+- Preserve the user's search text exactly.
+- Do not invent song names.
+- If unsure whether the query is mood or search, use:
+{
+  "intent": "search",
+  "query": "<user input>",
+  "searchType": "song"
+}
+`;
 
 const parseMood = async (text) => {
-  const model = genAI.getGenerativeModel({ model: 'gemini-3.5-flash-lite' });
+  const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
 
   const result = await model.generateContent([
     { text: SYSTEM_PROMPT },
@@ -28,7 +51,17 @@ const parseMood = async (text) => {
   const raw = response.text().trim();
 
   const cleaned = raw.replace(/```json?/gi, '').replace(/```/g, '').trim();
-  return JSON.parse(cleaned);
+  const parsed = JSON.parse(cleaned);
+
+  const fallback = { tags: [text.toLowerCase()], attributes: { energy: 0.5, valence: 0.5, bpm: 100 }, searchQuery: text };
+  const tags = Array.isArray(parsed.tags) ? parsed.tags.filter((t) => typeof t === 'string') : [];
+  const searchQuery = typeof parsed.searchQuery === 'string' ? parsed.searchQuery.trim() : '';
+
+  return {
+    tags: tags.length > 0 ? tags : fallback.tags,
+    attributes: parsed.attributes || fallback.attributes,
+    searchQuery: searchQuery || fallback.searchQuery,
+  };
 };
 
 module.exports = { parseMood };
